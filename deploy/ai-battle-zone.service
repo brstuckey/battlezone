@@ -1,5 +1,13 @@
-# Example systemd unit. This is a template — deploy/install.sh generates
-# its own unit from these settings (with the correct user, paths, and port).
+# Reference systemd unit — this is what runs on the battlezone VM, where the
+# repo is cloned at /home/stuckey/battlezone and the service runs directly
+# from the clone. Promoting code is then just `git pull` + restart (see
+# README → Deployment).
+#
+# To use on another machine: adjust User/paths below if your clone lives
+# elsewhere, then:
+#   sudo cp deploy/ai-battle-zone.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ai-battle-zone
 [Unit]
 Description=AI Battle Zone - two-bot chat arena
 After=network.target
@@ -7,8 +15,8 @@ After=network.target
 [Service]
 Type=simple
 User=stuckey
-WorkingDirectory=/home/stuckey
-ExecStart=/usr/bin/node /home/stuckey/server.js
+WorkingDirectory=/home/stuckey/battlezone
+ExecStart=/usr/bin/node /home/stuckey/battlezone/server.js
 Environment=PORT=8787
 Restart=on-failure
 RestartSec=3

@@ -56,6 +56,8 @@ PORT=9000 ./deploy/install.sh    # or pick your own port
 
 The installer copies the app, creates a systemd service (`ai-battle-zone`)
 that starts on boot and restarts on failure, and prints the URL to open.
+(The battlezone VM itself uses the clone-based setup described in
+[Deployment](#deployment) instead.)
 
 **Uninstall:**
 
@@ -66,6 +68,34 @@ sudo rm /etc/systemd/system/ai-battle-zone.service
 sudo rm -rf /opt/ai-battle-zone
 sudo systemctl daemon-reload
 ```
+
+## Deployment
+
+The battlezone VM runs the app **straight from a git clone** — code reaches
+the server only through GitHub:
+
+- Clone: `/home/stuckey/battlezone`
+- Service: `ai-battle-zone` — a systemd unit running `server.js` from the
+  clone on port 8787 (starts at boot, restarts on failure). The unit in
+  `deploy/ai-battle-zone.service` matches what is installed on the VM.
+- The VM pulls over SSH with a **read-only GitHub deploy key**
+  (`~/.ssh/battlezone_deploy`, wired up in the VM's `~/.ssh/config`), so it
+  can update itself but can't push or touch anything else.
+
+### Promoting code
+
+```bash
+# 1. From your workstation: commit and push
+git push origin main
+
+# 2. On the VM: pull the update and restart
+ssh stuckey@10.1.2.72
+git -C ~/battlezone pull --ff-only
+sudo systemctl restart ai-battle-zone
+```
+
+`config.json` and `sessions/` live inside the clone but are git-ignored, so
+they survive every pull untouched.
 
 ## Usage
 
@@ -93,7 +123,7 @@ git-ignored — they can contain API keys and transcripts.
 | `app.js`                         | Front-end logic (live sync client, chat UI)          |
 | `server.js`                      | The server: state, SSE broadcasts, bot loop, archives |
 | `deploy/install.sh`              | One-shot installer (Node check, systemd service)     |
-| `deploy/ai-battle-zone.service`  | Example systemd unit (the installer generates its own) |
+| `deploy/ai-battle-zone.service`  | Reference systemd unit (matches the VM's run-from-clone service) |
 | `config.json`                    | Created at runtime: shared settings (incl. API keys) |
 | `sessions/`                      | Created at runtime: archived conversation HTML files |
 
