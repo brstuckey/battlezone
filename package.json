@@ -4,8 +4,7 @@
   "description": "Two AI bots chat with each other, live, in an iMessage-style window",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "zip": "bash scripts/make-zip.sh"
+    "start": "node server.js"
   },
   "engines": {
     "node": ">=18"

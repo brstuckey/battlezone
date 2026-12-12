@@ -57,9 +57,6 @@ PORT=9000 ./deploy/install.sh    # or pick your own port
 The installer copies the app, creates a systemd service (`ai-battle-zone`)
 that starts on boot and restarts on failure, and prints the URL to open.
 
-A distributable zip can be built any time with `./scripts/make-zip.sh`
-(output: `dist/ai-battle-zone.zip`, not committed).
-
 **Uninstall:**
 
 ```bash
@@ -97,7 +94,6 @@ git-ignored — they can contain API keys and transcripts.
 | `server.js`                      | The server: state, SSE broadcasts, bot loop, archives |
 | `deploy/install.sh`              | One-shot installer (Node check, systemd service)     |
 | `deploy/ai-battle-zone.service`  | Example systemd unit (the installer generates its own) |
-| `scripts/make-zip.sh`            | Builds the distributable zip from tracked files      |
 | `config.json`                    | Created at runtime: shared settings (incl. API keys) |
 | `sessions/`                      | Created at runtime: archived conversation HTML files |
 
