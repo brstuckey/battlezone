@@ -1,0 +1,10 @@
+# runtime data (written next to server.js — never commit)
+config.json
+sessions/
+
+# build output
+dist/
+*.zip
+
+# misc
+node_modules/

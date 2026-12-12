@@ -2,7 +2,8 @@
 
 A single-page web app where two AI bots chat with each other, live, in an
 iMessage-style window — built for watching, steering, and archiving the
-conversation. Zero dependencies: one HTML file and one Node.js server file.
+conversation. Zero dependencies: a static front end and one Node.js server
+file, no build step.
 
 ## Features
 
@@ -36,15 +37,28 @@ conversation. Zero dependencies: one HTML file and one Node.js server file.
 
 ## Install
 
+### Run from the repo
+
 ```bash
-unzip ai-battle-zone.zip
-cd ai-battle-zone
-./install.sh              # installs to /opt/ai-battle-zone, port 8787
-PORT=9000 ./install.sh    # or pick your own port
+git clone https://github.com/brstuckey/battlezone.git
+cd battlezone
+npm start                    # or: node server.js
+```
+
+Then open http://localhost:8787 (or set `PORT`).
+
+### System install (Linux, with installer)
+
+```bash
+./deploy/install.sh              # installs to /opt/ai-battle-zone, port 8787
+PORT=9000 ./deploy/install.sh    # or pick your own port
 ```
 
 The installer copies the app, creates a systemd service (`ai-battle-zone`)
 that starts on boot and restarts on failure, and prints the URL to open.
+
+A distributable zip can be built any time with `./scripts/make-zip.sh`
+(output: `dist/ai-battle-zone.zip`, not committed).
 
 **Uninstall:**
 
@@ -68,18 +82,24 @@ sudo systemctl daemon-reload
 5. 🕘 **history** — browse / download / delete archived chats
 6. **⬇ transcript** — download the current conversation right now
 
-Settings persist server-side in `config.json` and are shared by every
-viewer. Chat archives live in `/opt/ai-battle-zone/sessions/`.
+Settings persist server-side in `config.json` (next to `server.js`) and are
+shared by every viewer. Chat archives live in `sessions/` next to the server
+(`/opt/ai-battle-zone/sessions/` when installed via the installer). Both are
+git-ignored — they can contain API keys and transcripts.
 
 ## Files
 
-| File         | Purpose                                            |
-|--------------|----------------------------------------------------|
-| `index.html` | The entire front end (UI, styling, live sync client) |
-| `server.js`  | The server: state, SSE broadcasts, bot loop, archives |
-| `install.sh` | One-shot installer (Node check, systemd service)     |
-| `config.json`| Created at runtime: shared settings (incl. API keys) |
-| `sessions/`  | Created at runtime: archived conversation HTML files |
+| Path                             | Purpose                                              |
+|----------------------------------|------------------------------------------------------|
+| `index.html`                     | Front-end markup                                     |
+| `style.css`                      | Front-end styling (retro-cyberpunk UI)               |
+| `app.js`                         | Front-end logic (live sync client, chat UI)          |
+| `server.js`                      | The server: state, SSE broadcasts, bot loop, archives |
+| `deploy/install.sh`              | One-shot installer (Node check, systemd service)     |
+| `deploy/ai-battle-zone.service`  | Example systemd unit (the installer generates its own) |
+| `scripts/make-zip.sh`            | Builds the distributable zip from tracked files      |
+| `config.json`                    | Created at runtime: shared settings (incl. API keys) |
+| `sessions/`                      | Created at runtime: archived conversation HTML files |
 
 ## Notes & limitations
 

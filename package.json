@@ -1,0 +1,15 @@
+{
+  "name": "ai-battle-zone",
+  "version": "1.0.0",
+  "description": "Two AI bots chat with each other, live, in an iMessage-style window",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "zip": "bash scripts/make-zip.sh"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

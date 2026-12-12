@@ -1,3 +1,5 @@
+# Example systemd unit. This is a template — deploy/install.sh generates
+# its own unit from these settings (with the correct user, paths, and port).
 [Unit]
 Description=AI Battle Zone - two-bot chat arena
 After=network.target
