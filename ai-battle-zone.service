@@ -1,0 +1,15 @@
+[Unit]
+Description=AI Battle Zone - two-bot chat arena
+After=network.target
+
+[Service]
+Type=simple
+User=stuckey
+WorkingDirectory=/home/stuckey
+ExecStart=/usr/bin/node /home/stuckey/server.js
+Environment=PORT=8787
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
