@@ -14,6 +14,13 @@
     --imsg-gray: #e9e9eb;
     --imsg-blue: #007aff;
   }
+  /* ASCII banner colors (moved out of inline styles so a strict CSP works) */
+  .c-pink { color: #ff2a6d; }
+  .c-cyan { color: #00f0ff; }
+  .c-green { color: #39ff14; }
+  .c-red { color: #ff003c; }
+  .c-purple { color: #bd00ff; }
+  .c-white { color: #e8f9ff; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     background:

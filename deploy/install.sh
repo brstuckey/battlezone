@@ -53,6 +53,12 @@ RUN_USER="$(id -un)"
 
 if command -v systemctl >/dev/null 2>&1; then
   echo "Creating systemd service '$SERVICE' ..."
+  # Optional: ADMIN_TOKEN=... ./deploy/install.sh gates destructive actions
+  # (RESET, session deletion) behind a host-only token.
+  ADMIN_LINE=""
+  if [ -n "${ADMIN_TOKEN:-}" ]; then
+    ADMIN_LINE="Environment=ADMIN_TOKEN=$ADMIN_TOKEN"
+  fi
   sudo tee "/etc/systemd/system/$SERVICE.service" >/dev/null <<EOF
 [Unit]
 Description=AI Battle Zone - two-bot chat arena
@@ -64,8 +70,21 @@ User=$RUN_USER
 WorkingDirectory=$APP_DIR
 ExecStart=$NODE_BIN $APP_DIR/server.js
 Environment=PORT=$PORT
+$ADMIN_LINE
 Restart=on-failure
 RestartSec=3
+
+# --- security hardening ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+# the app writes config.json and sessions/ here — nothing else
+ReadWritePaths=$APP_DIR
 
 [Install]
 WantedBy=multi-user.target

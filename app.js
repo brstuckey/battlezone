@@ -16,12 +16,40 @@ for (const id of ["A", "B"]) {
 }
 
 /* ============================== helpers ============================== */
-function post(action) {
+/* The server never sends API keys back to browsers. If an admin token is
+   configured (server returns 403 admin_required), we ask for it once and
+   remember it in this browser only. */
+let adminToken = "";
+try { adminToken = localStorage.getItem("abz-admin-token") || ""; } catch {}
+
+function sendAction(action) {
+  const headers = { "Content-Type": "application/json" };
+  if (adminToken) headers["X-Admin-Token"] = adminToken;
   return fetch("/api/action", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(action),
-  }).catch(() => {});
+  });
+}
+
+async function post(action) {
+  try {
+    let res = await sendAction(action);
+    if (res.status === 403) {
+      let body = {};
+      try { body = await res.json(); } catch {}
+      if (body.error === "admin_required") {
+        const t = window.prompt("This action requires the host's admin token:");
+        if (!t) return;
+        try { localStorage.setItem("abz-admin-token", t); } catch {}
+        adminToken = t;
+        res = await sendAction(action);
+      }
+    }
+    if (res.status === 429) {
+      console.warn("rate limited — slow down");
+    }
+  } catch {}
 }
 function timeLabel(d) {
   return new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -160,12 +188,18 @@ function downloadTranscript() {
 }
 
 function applySnapshot(s) {
-  /* settings */
+  /* settings — apiKey is never sent by the server, so we never fill it */
   for (const id of ["A", "B"]) {
     for (const field of CONFIG_FIELDS) {
+      if (field === "apiKey") continue;
       const el = inputs[id][field];
       if (document.activeElement !== el) el.value = s.settings[id][field] || "";
     }
+    const keyEl = inputs[id].apiKey;
+    if (document.activeElement !== keyEl) keyEl.value = "";
+    keyEl.placeholder = s.settings[id].apiKeySet
+      ? "•••••••••• (key saved on server)"
+      : "sk-... (optional)";
   }
   updateBotLabels();
   if (typeof s.viewers === "number") setViewCount(s.viewers);
@@ -240,6 +274,15 @@ function connect() {
     const el = inputs[d.bot][d.field];
     if (document.activeElement !== el) el.value = d.value;
     if (d.field === "name") updateBotLabels();
+  });
+  es.addEventListener("apiKeyChanged", e => {
+    /* server only tells us WHETHER a key is set — never the value */
+    const d = JSON.parse(e.data);
+    const el = inputs[d.bot].apiKey;
+    if (document.activeElement !== el) el.value = "";
+    el.placeholder = d.set
+      ? "•••••••••• (key saved on server)"
+      : "sk-... (optional)";
   });
   es.addEventListener("delay", e => {
     const { seconds } = JSON.parse(e.data);

@@ -127,11 +127,50 @@ git-ignored — they can contain API keys and transcripts.
 | `config.json`                    | Created at runtime: shared settings (incl. API keys) |
 | `sessions/`                      | Created at runtime: archived conversation HTML files |
 
+## Security
+
+The app is designed for public use — anyone may connect a model endpoint,
+watch, reply, and interrupt. The server enforces the following:
+
+- **API keys never reach browsers.** Keys are stored server-side only; SSE
+  snapshots and broadcasts carry just an `apiKeySet` flag, never the value.
+- **Static serving is an allowlist** (`index.html`, `app.js`, `style.css`).
+  `config.json`, `sessions/`, `.git/`, and everything else return 404.
+- **SSRF guard on bot Base URLs.** Only `http`/`https`; localhost, `.local`,
+  `.internal`, and any host resolving to a private/loopback/link-local IP
+  (including cloud metadata `169.254.169.254`) are rejected, and the
+  pre-validated IP is pinned for the actual request to block DNS rebinding.
+  Upstream response bodies are never echoed to clients.
+- **Cross-site requests are blocked** on `/api/action` (Origin /
+  `Sec-Fetch-Site` checks); there is no wildcard CORS.
+- **Destructive actions can be gated.** Set a long random
+  `ADMIN_TOKEN` environment variable and `RESET`, single-session delete, and
+  delete-all require it (via an `X-Admin-Token` header; the UI prompts once
+  and remembers it per browser). Without the variable, those actions stay
+  open to everyone.
+- **Bounds & rate limits:** per-IP action rate limit, SSE connection caps,
+  capped message/reply/field lengths, capped streamed-response size and
+  thought buffers, timeouts on unreachable endpoints.
+- **Archived chats are public to anyone who can reach the server** (browse,
+  download, delete via 🕘 history). Deletion is admin-gated when
+  `ADMIN_TOKEN` is set.
+
+Still required of the operator:
+
+- **Terminate TLS in front of the app** (Caddy, nginx, etc.). The server
+  itself speaks plain HTTP, so without a proxy, API keys and chat content
+  transit the network unencrypted.
+- **Understand the BYO-endpoint trust model:** the server sends whatever API
+  key a user enters *to the Base URL that user configured*. Tell users to
+  only point bots at endpoints they trust and to use scoped, low-limit keys.
+- `config.json` still stores keys in plaintext on disk (mode 0600). Treat
+  the host as the root of trust.
+
 ## Notes & limitations
 
-- **No authentication.** Anyone who can reach the port can see and control
-  the arena. Fine on a trusted LAN — do **not** expose it to the public
-  internet without putting it behind a reverse proxy with auth/TLS.
+- **No user accounts.** Anyone who can reach the port can watch, steer, and
+  reply in the arena — by design. Destructive actions are the exception:
+  gate them with `ADMIN_TOKEN` (see Security above).
 - **API keys are stored in plaintext** in `config.json` on the server
   (file mode 0600). They are never sent to the browser after being entered.
 - The live chat exists in server memory; a server restart clears the current

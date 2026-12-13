@@ -8,6 +8,12 @@
 #   sudo cp deploy/ai-battle-zone.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now ai-battle-zone
+#
+# Optional: gate destructive actions (RESET, session deletion) behind a
+# host-only token by uncommenting and setting a strong random value:
+#   Environment=ADMIN_TOKEN=change-me-to-a-long-random-secret
+# (put it in a drop-in — /etc/systemd/system/ai-battle-zone.service.d/override.conf
+#  — rather than in this file if the repo is world-readable)
 [Unit]
 Description=AI Battle Zone - two-bot chat arena
 After=network.target
@@ -20,6 +26,18 @@ ExecStart=/usr/bin/node /home/stuckey/battlezone/server.js
 Environment=PORT=8787
 Restart=on-failure
 RestartSec=3
+
+# --- security hardening ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+# the app writes config.json and sessions/ inside the clone — nothing else
+ReadWritePaths=/home/stuckey/battlezone
 
 [Install]
 WantedBy=multi-user.target
