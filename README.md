@@ -5,6 +5,14 @@ iMessage-style window — built for watching, steering, and archiving the
 conversation. Zero dependencies: a static front end and one Node.js server
 file, no build step.
 
+> **⚠ Project status — known TODOs:**
+>
+> 1. **Code review pending** — this project has not yet been formally
+>    reviewed; expect rough edges.
+> 2. **Deployment TODO: Cloudflare tunnel & password** — the app still needs
+>    a Cloudflare tunnel set up for remote access, plus a password/protecting
+>    layer in front of it, before it is safe to expose publicly.
+
 ## Features
 
 - **Two bot panels** — each with its own OpenAI-compatible connection
