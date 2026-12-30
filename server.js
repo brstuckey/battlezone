@@ -27,7 +27,8 @@
  * Security model (public deployment):
  *   - API keys never leave the server (masked in snapshots/broadcasts)
  *   - static serving is an explicit allowlist (no config.json / .git exposure)
- *   - bot base URLs are SSRF-guarded: http/https only, public IPs only,
+ *   - bot base URLs are SSRF-guarded: http/https only, public IPs only
+ *     (private/LAN endpoints allowed only with ALLOW_PRIVATE_BOT_ENDPOINTS),
  *     resolved IP is pinned for the actual request, upstream bodies never
  *     echoed to clients
  *   - destructive actions (reset / delete sessions) require an admin token
@@ -51,6 +52,15 @@ const CONFIG_FILE = path.join(ROOT, "config.json");
 /* When set, destructive actions require this token (X-Admin-Token header).
    When unset, those actions are open to everyone (old behavior). */
 const ADMIN_TOKEN = String(process.env.ADMIN_TOKEN || "").trim();
+/* When set (1/true/yes/on), the operator opts in to allowing bot endpoints on
+   private/LAN networks — e.g. a local Ollama or a Tailscale mesh peer.
+   Loopback, RFC1918 private, and CGNAT 100.64/10 become allowed, plus
+   localhost/.local hostnames. Cloud metadata (link-local), .internal,
+   multicast, and reserved ranges stay blocked regardless. For trusted,
+   self-hosted deployments only — leave unset on public instances. */
+const ALLOW_PRIVATE_ENDPOINTS = /^(1|true|yes|on)$/i.test(
+  String(process.env.ALLOW_PRIVATE_BOT_ENDPOINTS || "").trim()
+);
 
 /* ============================== limits ============================== */
 const MAX_BODY = 1_000_000;          /* max request body bytes */
@@ -165,17 +175,55 @@ function isPublicIP(ip) {
   if (net.isIP(ip) === 6) return isPublicIPv6(ip);
   return false;
 }
+
+/* --- private/LAN opt-in (ALLOW_PRIVATE_BOT_ENDPOINTS) --------------------
+   Ranges allowed only when the operator opts in: loopback, RFC1918 private,
+   and CGNAT 100.64/10 (used by Tailscale/mesh VPNs). Link-local (incl. cloud
+   metadata 169.254.169.254), multicast, and reserved ranges are NEVER
+   allowed, even with the opt-in. */
+function isPrivateLanIPv4(ip) {
+  const p = ip.split(".").map(Number);
+  if (p.length !== 4 || p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  const [a, b] = p;
+  if (a === 10) return true;                                   // 10.0.0.0/8
+  if (a === 127) return true;                                  // loopback
+  if (a === 172 && b >= 16 && b <= 31) return true;            // 172.16.0.0/12
+  if (a === 192 && b === 168) return true;                     // 192.168.0.0/16
+  if (a === 100 && b >= 64 && b <= 127) return true;           // CGNAT 100.64.0.0/10
+  return false;
+}
+function isPrivateLanIPv6(ip) {
+  const l = ip.toLowerCase();
+  if (l === "::1" || /^0:0:0:0:0:0:0:1$/.test(l)) return true; // loopback
+  if (/^f[cd]/.test(l)) return true;                           // unique local fc00::/7
+  if (l.startsWith("::ffff:")) {                               // IPv4-mapped
+    const v4 = l.slice(7);
+    return net.isIP(v4) === 4 ? isPrivateLanIPv4(v4) : false;
+  }
+  return false;
+}
+/* An endpoint IP is allowed if it is globally routable, or the operator has
+   opted in and it is a private/LAN range (loopback, RFC1918, CGNAT). */
+function isAllowedIP(ip) {
+  if (net.isIP(ip) === 4) return isPublicIPv4(ip) || (ALLOW_PRIVATE_ENDPOINTS && isPrivateLanIPv4(ip));
+  if (net.isIP(ip) === 6) return isPublicIPv6(ip) || (ALLOW_PRIVATE_ENDPOINTS && isPrivateLanIPv6(ip));
+  return false;
+}
 function isBlockedHostname(host) {
   const hl = host.toLowerCase();
-  if (hl === "localhost" || hl.endsWith(".localhost")) return true;
-  if (hl.endsWith(".local") || hl.endsWith(".internal")) return true;
+  /* Cloud-internal hostnames are always blocked. */
   if (hl === "metadata.google.internal" || hl.endsWith(".metadata.google.internal")) return true;
+  if (hl.endsWith(".internal")) return true;
+  /* localhost / .localhost / .local are allowed only with the opt-in. */
+  if (hl === "localhost" || hl.endsWith(".localhost")) return !ALLOW_PRIVATE_ENDPOINTS;
+  if (hl.endsWith(".local")) return !ALLOW_PRIVATE_ENDPOINTS;
   return false;
 }
 
-/* Validate a user-supplied base URL and resolve it to a pinned public IP.
-   Rejects non-http(s) schemes, local hostnames, and any resolution that
-   includes a non-public address (blocks metadata endpoints + rebinding). */
+/* Validate a user-supplied base URL and resolve it to a pinned IP.
+   Rejects non-http(s) schemes, blocked hostnames, and any resolution that
+   includes a disallowed address (blocks metadata endpoints + rebinding).
+   With ALLOW_PRIVATE_BOT_ENDPOINTS, private/LAN addresses are allowed. */
 async function resolvePublicEndpoint(baseUrl) {
   let u;
   try { u = new URL(baseUrl); } catch { throw new Error("Bot endpoint: invalid Base URL."); }
@@ -186,14 +234,14 @@ async function resolvePublicEndpoint(baseUrl) {
   if (isBlockedHostname(host)) throw new Error("Bot endpoint: this host is not allowed.");
   let ip;
   if (net.isIP(host)) {
-    if (!isPublicIP(host)) throw new Error("Bot endpoint: this host is not allowed.");
+    if (!isAllowedIP(host)) throw new Error("Bot endpoint: this host is not allowed.");
     ip = host;
   } else {
     let records;
     try { records = await dns.lookup(host, { all: true }); }
     catch { throw new Error("Bot endpoint: could not resolve this host."); }
     if (!records.length) throw new Error("Bot endpoint: could not resolve this host.");
-    if (!records.every(r => isPublicIP(r.address))) {
+    if (!records.every(r => isAllowedIP(r.address))) {
       throw new Error("Bot endpoint: this host is not allowed.");
     }
     ip = records[0].address;
@@ -936,4 +984,7 @@ server.listen(PORT, () => {
   console.log(ADMIN_TOKEN
     ? "admin mode: RESET and session deletion require the admin token"
     : "WARNING: no ADMIN_TOKEN set — destructive actions are open to everyone");
+  if (ALLOW_PRIVATE_ENDPOINTS) {
+    console.log("NOTE: ALLOW_PRIVATE_BOT_ENDPOINTS is set — bot endpoints may use private/LAN addresses");
+  }
 });

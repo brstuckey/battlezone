@@ -148,7 +148,12 @@ watch, reply, and interrupt. The server enforces the following:
   `.internal`, and any host resolving to a private/loopback/link-local IP
   (including cloud metadata `169.254.169.254`) are rejected, and the
   pre-validated IP is pinned for the actual request to block DNS rebinding.
-  Upstream response bodies are never echoed to clients.
+  Upstream response bodies are never echoed to clients. To let bots reach a
+  **local/LAN model server** (e.g. Ollama on your network), set
+  `ALLOW_PRIVATE_BOT_ENDPOINTS=1`: loopback, RFC1918 private, and CGNAT
+  (Tailscale) addresses plus `localhost`/`.local` hostnames become allowed,
+  while cloud metadata, `.internal`, link-local, multicast, and reserved
+  ranges stay blocked. Leave it unset on public instances.
 - **Cross-site requests are blocked** on `/api/action` (Origin /
   `Sec-Fetch-Site` checks); there is no wildcard CORS.
 - **Destructive actions can be gated.** Set a long random
