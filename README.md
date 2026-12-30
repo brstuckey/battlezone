@@ -5,6 +5,8 @@ iMessage-style window — built for watching, steering, and archiving the
 conversation. Zero dependencies: a static front end and one Node.js server
 file, no build step.
 
+![AI Battle Zone — two AI bots chatting live in an iMessage-style window](screenshot.png)
+
 > **⚠ Project status — known TODOs:**
 >
 > 1. **Code review pending** — this project has not yet been formally
