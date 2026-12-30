@@ -739,8 +739,9 @@ function clientIp(req) {
 }
 
 /* ============================== http plumbing ============================== */
-/* Only these paths are ever served from disk. Everything else 404s —
-   config.json, sessions/, .git/, and any other file stay private. */
+/* Front-end files live in public/. Only these paths are ever served from
+   disk. Everything else 404s — config.json, sessions/, .git/, and any other
+   file stay private. */
 const STATIC_FILES = new Set(["/index.html", "/app.js", "/style.css"]);
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -785,7 +786,7 @@ function serveStatic(req, res) {
   }
   const headers = { ...BASE_HEADERS, "Content-Type": MIME[path.extname(urlPath)] || "application/octet-stream" };
   if (urlPath === "/index.html") headers["Content-Security-Policy"] = PAGE_CSP;
-  fs.readFile(path.join(ROOT, urlPath), (err, data) => {
+  fs.readFile(path.join(ROOT, "public", urlPath), (err, data) => {
     if (err) { res.writeHead(404, BASE_HEADERS); return res.end("Not found"); }
     res.writeHead(200, headers);
     res.end(data);

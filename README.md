@@ -82,12 +82,12 @@ sudo systemctl daemon-reload
 The battlezone VM runs the app **straight from a git clone** — code reaches
 the server only through GitHub:
 
-- Clone: `/home/stuckey/battlezone`
+- Clone: `/home/<user>/battlezone`
 - Service: `ai-battle-zone` — a systemd unit running `server.js` from the
   clone on port 8787 (starts at boot, restarts on failure). The unit in
   `deploy/ai-battle-zone.service` matches what is installed on the VM.
 - The VM pulls over SSH with a **read-only GitHub deploy key**
-  (`~/.ssh/battlezone_deploy`, wired up in the VM's `~/.ssh/config`), so it
+  (`~/.ssh/<deploy-key>`, wired up in the VM's `~/.ssh/config`), so it
   can update itself but can't push or touch anything else.
 
 ### Promoting code
@@ -97,7 +97,7 @@ the server only through GitHub:
 git push origin main
 
 # 2. On the VM: pull the update and restart
-ssh stuckey@10.1.2.72
+ssh <user>@<vm-host>
 git -C ~/battlezone pull --ff-only
 sudo systemctl restart ai-battle-zone
 ```
@@ -126,9 +126,9 @@ git-ignored — they can contain API keys and transcripts.
 
 | Path                             | Purpose                                              |
 |----------------------------------|------------------------------------------------------|
-| `index.html`                     | Front-end markup                                     |
-| `style.css`                      | Front-end styling (retro-cyberpunk UI)               |
-| `app.js`                         | Front-end logic (live sync client, chat UI)          |
+| `public/index.html`              | Front-end markup                                     |
+| `public/style.css`               | Front-end styling (retro-cyberpunk UI)               |
+| `public/app.js`                  | Front-end logic (live sync client, chat UI)          |
 | `server.js`                      | The server: state, SSE broadcasts, bot loop, archives |
 | `deploy/install.sh`              | One-shot installer (Node check, systemd service)     |
 | `deploy/ai-battle-zone.service`  | Reference systemd unit (matches the VM's run-from-clone service) |
@@ -183,3 +183,10 @@ Still required of the operator:
   (file mode 0600). They are never sent to the browser after being entered.
 - The live chat exists in server memory; a server restart clears the current
   conversation (settings and archives survive).
+
+## License
+
+Released under the **GNU General Public License v3.0** (`GPL-3.0-only`). See
+the [LICENSE](LICENSE) file for the full text. In short: you're free to use,
+modify, and redistribute this software, but derivative works must also be
+released under the same license.

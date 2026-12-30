@@ -4,8 +4,7 @@
 #
 # What it does:
 #   1. Checks for Node.js (>= 18), installs it via apt if missing
-#   2. Copies the app files (index.html, style.css, app.js, server.js)
-#      to /opt/ai-battle-zone
+#   2. Copies the app (server.js + public/ front end) to /opt/ai-battle-zone
 #   3. Creates and starts a systemd service (ai-battle-zone) on port 8787
 #   4. Prints the URL to open
 #
@@ -17,7 +16,7 @@ set -euo pipefail
 APP_DIR=/opt/ai-battle-zone
 SERVICE=ai-battle-zone
 PORT="${PORT:-8787}"
-# app files live in the repo root, one level above this deploy/ directory
+# source tree lives one level above this deploy/ directory
 SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 echo "=== AI BATTLE ZONE installer ==="
@@ -44,8 +43,9 @@ echo "Node.js $NODE_VERSION OK"
 
 # --- 2. copy app files ----------------------------------------------------
 echo "Installing app to $APP_DIR ..."
-sudo mkdir -p "$APP_DIR"
-sudo cp "$SRC_DIR/index.html" "$SRC_DIR/style.css" "$SRC_DIR/app.js" "$SRC_DIR/server.js" "$APP_DIR/"
+sudo mkdir -p "$APP_DIR/public"
+sudo cp "$SRC_DIR/server.js" "$APP_DIR/"
+sudo cp "$SRC_DIR/public/index.html" "$SRC_DIR/public/style.css" "$SRC_DIR/public/app.js" "$APP_DIR/public/"
 
 # --- 3. systemd service (or nohup fallback) -------------------------------
 NODE_BIN="$(command -v node)"

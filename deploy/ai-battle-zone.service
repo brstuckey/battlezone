@@ -1,5 +1,5 @@
 # Reference systemd unit — this is what runs on the battlezone VM, where the
-# repo is cloned at /home/stuckey/battlezone and the service runs directly
+# repo is cloned at /home/<user>/battlezone and the service runs directly
 # from the clone. Promoting code is then just `git pull` + restart (see
 # README → Deployment).
 #
@@ -20,9 +20,9 @@ After=network.target
 
 [Service]
 Type=simple
-User=stuckey
-WorkingDirectory=/home/stuckey/battlezone
-ExecStart=/usr/bin/node /home/stuckey/battlezone/server.js
+User=<user>
+WorkingDirectory=/home/<user>/battlezone
+ExecStart=/usr/bin/node /home/<user>/battlezone/server.js
 Environment=PORT=8787
 Restart=on-failure
 RestartSec=3
@@ -37,7 +37,7 @@ ProtectClock=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true
 # the app writes config.json and sessions/ inside the clone — nothing else
-ReadWritePaths=/home/stuckey/battlezone
+ReadWritePaths=/home/<user>/battlezone
 
 [Install]
 WantedBy=multi-user.target
